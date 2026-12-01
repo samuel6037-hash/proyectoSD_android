@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141c">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' sdmedia: data:; media-src 'self' sdmedia: blob:; frame-src sdmedia:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+  <title>ProyectoSD</title>
+  <style>
+    :root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 18px 14px 28px; background: #10141c; color: #f4f6fa; }
+    header { max-width: 1000px; margin: 12px auto 22px; text-align: center; }
+    h1 { margin: 0 0 8px; letter-spacing: .08em; font-size: 25px; }
+    header p, .muted { color: #aab4c3; }
+    main { max-width: 1000px; margin: 0 auto; }
+    .card { border: 1px solid #2b3545; border-radius: 15px; background: #171e29; padding: 16px; }
+    .connection { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .status { display: flex; align-items: center; gap: 11px; min-width: 200px; flex: 1; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; background: #e3a547; flex: 0 0 auto; }
+    .dot.connected { background: #4ec58a; }
+    .dot.error { background: #e06b6b; }
+    .status strong { display: block; margin-bottom: 4px; }
+    .status small { color: #aab4c3; line-height: 1.45; }
+    button { border: 1px solid #344258; border-radius: 12px; background: #202a3a; color: #fff; padding: 12px 14px; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    button:focus-visible { outline: 2px solid #82aaff; outline-offset: 2px; }
+    .primary { background: #2859a8; border-color: #477bc9; font-weight: 700; }
+    .note { margin: 13px 2px 0; color: #aab4c3; font-size: 12px; line-height: 1.5; }
+    .section-title { margin: 23px 0 11px; font-size: 17px; }
+    .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .category { min-height: 98px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 13px; background: #1b2635; }
+    .category.selected { border-color: #6e9be7; background: #243650; }
+    .category-top { display: flex; align-items: center; gap: 8px; font-weight: 700; line-height: 1.3; }
+    .category-icon { font-size: 21px; }
+    .count { color: #9dbbf0; font-size: 13px; }
+    .search-panel { margin-top: 13px; padding: 14px; }
+    .search-panel label { display: block; margin-bottom: 9px; font-weight: 700; }
+    .search-controls { display: flex; align-items: center; gap: 8px; }
+    .search-controls input { flex: 1; min-width: 0; border: 1px solid #3a4960; border-radius: 10px; background: #101722; color: #f4f6fa; padding: 12px 11px; font-size: 15px; outline: none; }
+    .search-controls input:focus { border-color: #82aaff; }
+    .search-controls input:disabled { opacity: .45; }
+    .search-help { margin: 8px 2px 0; color: #aab4c3; font-size: 12px; line-height: 1.45; }
+    #panel { min-height: 150px; margin-top: 15px; }
+    #panel h2 { margin: 0 0 12px; font-size: 18px; }
+    .empty { color: #aab4c3; text-align: center; padding: 30px 12px; line-height: 1.5; }
+    .file-list { display: grid; gap: 8px; }
+    .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px; border: 1px solid #2b3545; border-radius: 10px; background: #1c2634; }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { overflow-wrap: anywhere; font-weight: 600; }
+    .file-meta { color: #aab4c3; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+    .open-file { flex: 0 0 auto; padding: 9px 12px; }
+    #viewer { margin-top: 14px; }
+    #viewer img, #viewer video { display: block; max-width: 100%; max-height: 62vh; margin: 12px auto; border-radius: 8px; }
+    #viewer audio { width: 100%; margin: 16px auto; }
+    .viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .viewer-head strong { overflow-wrap: anywhere; }
+    .footer { max-width: 1000px; margin: 14px auto 0; color: #7f8b9d; font-size: 11px; line-height: 1.5; }
+    @media (max-width: 370px) { .file-row { align-items: flex-start; flex-direction: column; } .open-file { align-self: flex-end; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PROYECTO SD</h1>
+    <p>Explorador de tarjetas SD · acceso de solo lectura</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="connection">
+        <div class="status">
+          <span id="statusDot" class="dot" aria-hidden="true"></span>
+          <div>
+            <strong id="statusTitle">Esperando selección…</strong>
+            <small id="statusDetails">Selecciona la carpeta de la tarjeta SD para empezar.</small>
+          </div>
+        </div>
+        <button id="chooseButton" class="primary" type="button">Seleccionar tarjeta SD</button>
+      </div>
+      <p class="note">ProyectoSD solo lee los archivos. No permite borrar, renombrar, copiar ni modificar el contenido de la tarjeta. En algunos móviles Android no permite seleccionar la raíz completa de la SD; en ese caso el selector puede obligar a elegir una carpeta situada dentro de ella.</p>
+    </section>
+
+    <h2 class="section-title">Contenido de la tarjeta</h2>
+    <section class="categories" aria-label="Categorías de archivos">
+      <button class="category" type="button" data-type="pdf" disabled>
+        <span class="category-top"><span class="category-icon">📄</span> Documentos PDF</span>
+        <span class="count" data-count="pdf">Esperando SD…</span>
+      </button>
+      <button class="category" type="button" data-type="imagen" disabled>
+        <span class="category-top"><span class="category-icon">🖼️</span> Imágenes</span>
+        <span class="count" data-count="imagen">Esperando SD…</span>
+      </button>
+      <button class="category" type="button" data-type="video" disabled>
+        <span class="category-top"><span class="category-icon">🎬</span> Vídeos</span>
+        <span class="count" data-count="video">Esperando SD…</span>
+      </button>
+      <button class="category" type="button" data-type="audio" disabled>
+        <span class="category-top"><span class="category-icon">🎙️</span> Grabaciones de audio</span>
+        <span class="count" data-count="audio">Esperando SD…</span>
+      </button>
+    </section>
+
+    <section class="card search-panel" aria-label="Buscar archivos de la tarjeta SD">
+      <label for="fileSearch">Buscar en toda la tarjeta SD</label>
+      <div class="search-controls">
+        <input id="fileSearch" type="search" placeholder="Nombre de archivo o carpeta…" autocomplete="off" spellcheck="false" disabled>
+        <button id="clearSearchButton" type="button" disabled>Limpiar</button>
+      </div>
+      <p class="search-help">Busca por nombre o ruta dentro de documentos PDF, imágenes, vídeos y audio. No busca dentro del contenido de los archivos.</p>
+    </section>
+
+    <section id="panel" class="card" aria-live="polite">
+      <div class="empty">Selecciona una carpeta de la tarjeta SD. ProyectoSD analizará los archivos compatibles.</div>
+    </section>
+    <section id="viewer" class="card" hidden aria-live="polite"></section>
+  </main>
+
+  <p class="footer">ProyectoSD Android utiliza el permiso de lectura concedido por el selector de carpetas del sistema. El permiso se guarda para los siguientes usos. La expulsión segura de la tarjeta no está disponible desde la aplicación Android.</p>
+
+  <script>
+    const statusTitle = document.getElementById('statusTitle');
+    const statusDetails = document.getElementById('statusDetails');
+    const statusDot = document.getElementById('statusDot');
+    const chooseButton = document.getElementById('chooseButton');
+    const panel = document.getElementById('panel');
+    const viewer = document.getElementById('viewer');
+    const searchInput = document.getElementById('fileSearch');
+    const clearSearchButton = document.getElementById('clearSearchButton');
+    const categoryButtons = [...document.querySelectorAll('button[data-type]')];
+    const countElements = [...document.querySelectorAll('[data-count]')];
+    const categoryNames = {
+      pdf: 'Documentos PDF', imagen: 'Imágenes', video: 'Vídeos', audio: 'Grabaciones de audio'
+    };
+
+    let currentState = null;
+    let activeCategory = null;
+    let searchTimer = null;
+    let requestCounter = 0;
+    const pendingRequests = new Map();
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+    }
+
+    function formatSize(bytes) {
+      const value = Number(bytes);
+      if (!Number.isFinite(value) || value <= 0) return 'Tamaño desconocido';
+      if (value < 1024) return `${value} B`;
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+      if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+      return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function nativeRequest(method, ...args) {
+      return new Promise((resolve, reject) => {
+        const requestId = `req_${++requestCounter}`;
+        pendingRequests.set(requestId, { resolve, reject });
+        try {
+          window.proyectoSD[method](requestId, ...args);
+        } catch (error) {
+          pendingRequests.delete(requestId);
+          reject(error);
+        }
+      });
+    }
+
+    window.onProyectoSdResult = (requestId, rawPayload) => {
+      const pending = pendingRequests.get(requestId);
+      if (!pending) return;
+      pendingRequests.delete(requestId);
+      try {
+        const payload = JSON.parse(rawPayload);
+        if (payload && payload.error) pending.reject(new Error(payload.error));
+        else pending.resolve(payload);
+      } catch (error) {
+        pending.reject(error);
+      }
+    };
+
+    function showMessage(message) {
+      panel.replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = message;
+      panel.appendChild(empty);
+    }
+
+    function setConnected(connected) {
+      categoryButtons.forEach(button => { button.disabled = !connected; });
+      searchInput.disabled = !connected;
+      clearSearchButton.disabled = !connected || !searchInput.value.trim();
+      chooseButton.disabled = false;
+    }
+
+    async function refreshState() {
+      try {
+        const state = JSON.parse(window.proyectoSD.getState());
+        currentState = state;
+        if (state.connected) {
+          statusDot.className = 'dot connected';
+          statusTitle.textContent = `Carpeta autorizada: ${state.current?.label || 'Tarjeta SD'}`;
+          statusDetails.textContent = state.message || 'Acceso de lectura disponible.';
+          setConnected(true);
+          await loadCounts();
+        } else {
+          statusDot.className = 'dot';
+          statusTitle.textContent = 'Sin tarjeta SD seleccionada';
+          statusDetails.textContent = state.message || 'Selecciona la carpeta de la tarjeta SD.';
+          setConnected(false);
+          countElements.forEach(element => { element.textContent = 'Esperando SD…'; });
+          showMessage('Selecciona una carpeta de la tarjeta SD para empezar.');
+        }
+      } catch (error) {
+        statusDot.className = 'dot error';
+        statusTitle.textContent = 'No se pudo consultar el almacenamiento';
+        statusDetails.textContent = error.message;
+        setConnected(false);
+        showMessage(`Error: ${error.message}`);
+      }
+    }
+
+    async function loadCounts() {
+      statusDetails.textContent = 'Analizando los archivos compatibles de la tarjeta…';
+      try {
+        const counts = await nativeRequest('getCategoryCounts');
+        for (const [category, count] of Object.entries(counts)) {
+          const element = document.querySelector(`[data-count="${category}"]`);
+          if (element) element.textContent = `${count} archivo${count === 1 ? '' : 's'}`;
+        }
+        statusDetails.textContent = 'Lectura disponible. No se modifica ningún archivo.';
+        showMessage('Tarjeta analizada. Elige una categoría o busca un archivo.');
+      } catch (error) {
+        statusDot.className = 'dot error';
+        statusDetails.textContent = error.message;
+        showMessage(`No se pudo analizar la tarjeta: ${error.message}`);
+      }
+    }
+
+    function renderFiles(title, files, summaryText = '') {
+      viewer.hidden = true;
+      viewer.replaceChildren();
+      panel.replaceChildren();
+      const heading = document.createElement('h2');
+      heading.textContent = title;
+      panel.appendChild(heading);
+      if (summaryText) {
+        const summary = document.createElement('p');
+        summary.className = 'search-help';
+        summary.textContent = summaryText;
+        panel.appendChild(summary);
+      }
+      if (!files.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No hay archivos compatibles en esta categoría.';
+        panel.appendChild(empty);
+        return;
+      }
+      const list = document.createElement('div');
+      list.className = 'file-list';
+      for (const file of files) {
+        const row = document.createElement('div');
+        row.className = 'file-row';
+        const info = document.createElement('div');
+        info.className = 'file-info';
+        const name = document.createElement('div');
+        name.className = 'file-name';
+        name.textContent = file.name;
+        const meta = document.createElement('div');
+        meta.className = 'file-meta';
+        meta.textContent = `${file.relativePath} · ${formatSize(file.sizeBytes)}`;
+        info.append(name, meta);
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'open-file';
+        open.textContent = 'Abrir';
+        open.addEventListener('click', () => openFile(file));
+        row.append(info, open);
+        list.appendChild(row);
+      }
+      panel.appendChild(list);
+    }
+
+    async function showCategory(category) {
+      if (!currentState?.connected) return;
+      activeCategory = category;
+      categoryButtons.forEach(button => button.classList.toggle('selected', button.dataset.type === category));
+      searchInput.value = '';
+      clearSearchButton.disabled = true;
+      showMessage('Leyendo archivos…');
+      try {
+        const files = await nativeRequest('listFiles', category);
+        renderFiles(categoryNames[category], files, `${files.length} archivo${files.length === 1 ? '' : 's'}.`);
+      } catch (error) {
+        showMessage(`No se pudo leer la categoría: ${error.message}`);
+      }
+    }
+
+    async function runSearch() {
+      const query = searchInput.value.trim();
+      clearSearchButton.disabled = !query;
+      if (query.length < 2) {
+        if (!query && activeCategory) showCategory(activeCategory);
+        else if (!query) showMessage('Escribe al menos dos caracteres para buscar.');
+        return;
+      }
+      activeCategory = null;
+      categoryButtons.forEach(button => button.classList.remove('selected'));
+      showMessage('Buscando…');
+      try {
+        const result = await nativeRequest('searchFiles', query);
+        const summary = result.truncated
+          ? `Se muestran ${result.files.length} de ${result.totalMatches} resultados. Añade más palabras para concretar.`
+          : `${result.totalMatches} resultado${result.totalMatches === 1 ? '' : 's'}.`;
+        renderFiles(`Resultados: “${query}”`, result.files, summary);
+      } catch (error) {
+        showMessage(error.message);
+      }
+    }
+
+    function showViewerHead(file) {
+      viewer.replaceChildren();
+      viewer.hidden = false;
+      const head = document.createElement('div');
+      head.className = 'viewer-head';
+      const title = document.createElement('strong');
+      title.textContent = file.name;
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Cerrar';
+      close.addEventListener('click', () => { viewer.replaceChildren(); viewer.hidden = true; });
+      head.append(title, close);
+      viewer.appendChild(head);
+      return viewer;
+    }
+
+    function openFile(file) {
+      if (file.category === 'pdf') {
+        window.proyectoSD.openExternal(file.relativePath);
+        return;
+      }
+      if ((file.category === 'video' && /\.(avi|mkv|mov)$/i.test(file.name))
+          || (file.category === 'audio' && /\.wma$/i.test(file.name))
+          || (file.category === 'imagen' && /\.tiff?$/i.test(file.name))) {
+        window.proyectoSD.openExternal(file.relativePath);
+        showMessage('Este formato se abrirá con otra aplicación. La reproducción integrada de AVI y otros formatos se incorporará en una siguiente etapa.');
+        return;
+      }
+      const container = showViewerHead(file);
+      const url = window.proyectoSD.getMediaUrl(file.relativePath);
+      if (!url) {
+        showMessage('No se pudo obtener acceso al archivo. Comprueba que la tarjeta sigue disponible.');
+        return;
+      }
+      let element;
+      if (file.category === 'imagen') {
+        element = document.createElement('img');
+        element.alt = file.name;
+        element.src = url;
+      } else if (file.category === 'video') {
+        element = document.createElement('video');
+        element.controls = true;
+        element.preload = 'metadata';
+        element.playsInline = true;
+        element.src = url;
+      } else {
+        element = document.createElement('audio');
+        element.controls = true;
+        element.preload = 'metadata';
+        element.src = url;
+      }
+      container.appendChild(element);
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    chooseButton.addEventListener('click', () => {
+      statusDetails.textContent = 'Abriendo el selector de carpetas de Android…';
+      window.proyectoSD.selectSdDirectory();
+    });
+
+    categoryButtons.forEach(button => button.addEventListener('click', () => showCategory(button.dataset.type)));
+    searchInput.addEventListener('input', () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(runSearch, 300);
+    });
+    clearSearchButton.addEventListener('click', () => {
+      searchInput.value = '';
+      clearSearchButton.disabled = true;
+      if (activeCategory) showCategory(activeCategory);
+      else showMessage('Escribe al menos dos caracteres para buscar.');
+      searchInput.focus();
+    });
+
+    window.onAndroidSdSelected = () => refreshState();
+    window.onAndroidSdCancelled = () => {
+      statusDetails.textContent = 'No se ha cambiado la carpeta seleccionada.';
+    };
+    window.onAndroidSdError = message => {
+      statusDot.className = 'dot error';
+      statusDetails.textContent = message || 'No se pudo guardar el permiso de lectura.';
+    };
+
+    refreshState();
+  </script>
+</body>
+</html>
